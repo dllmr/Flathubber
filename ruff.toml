@@ -1,0 +1,23 @@
+# Allow longer lines for CLI output
+line-length = 100
+
+[lint]
+# Enable common code quality rules, excluding overly strict ones for CLI scripts
+select = [
+    "E",      # pycodestyle errors
+    "F",      # pyflakes
+    "UP",     # pyupgrade (use modern Python syntax)
+    "B",      # flake8-bugbear (catch likely bugs)
+    "SIM",    # flake8-simplify (simplify code)
+    "I",      # isort (import sorting)
+    "C90",    # mccabe (complexity)
+    "RUF",    # Ruff-specific rules
+]
+
+# Ignore some rules that don't make sense for CLI scripts
+ignore = [
+    "T201",   # Allow print() in CLI scripts
+]
+
+[lint.mccabe]
+max-complexity = 12

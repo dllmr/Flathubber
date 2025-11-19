@@ -15,18 +15,18 @@ import argparse
 import subprocess
 import sys
 from dataclasses import dataclass
-from typing import List, Set
 
 
 @dataclass
 class FlatpakApp:
     """Represents an installed flatpak application."""
+
     app_id: str
     origin: str
     installation: str  # 'system' or 'user'
 
 
-def run_command(cmd: List[str], check: bool = True) -> tuple[bool, str, str]:
+def run_command(cmd: list[str], check: bool = True) -> tuple[bool, str, str]:
     """
     Run a command and return success status, stdout, and stderr.
 
@@ -38,12 +38,7 @@ def run_command(cmd: List[str], check: bool = True) -> tuple[bool, str, str]:
         Tuple of (success, stdout, stderr)
     """
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=check
-        )
+        result = subprocess.run(cmd, capture_output=True, text=True, check=check)
         return True, result.stdout, result.stderr
     except subprocess.CalledProcessError as e:
         return False, e.stdout, e.stderr
@@ -51,56 +46,65 @@ def run_command(cmd: List[str], check: bool = True) -> tuple[bool, str, str]:
         return False, "", f"Command not found: {cmd[0]}"
 
 
-def get_installed_flatpaks() -> List[FlatpakApp]:
+def get_installed_flatpaks() -> list[FlatpakApp]:
     """Get list of all installed flatpak applications."""
     apps = []
 
     # Get system-level installations
     success, stdout, stderr = run_command(
         ["flatpak", "list", "--app", "--columns=application,origin", "--system"],
-        check=False
+        check=False,
     )
 
     if success:
-        for line in stdout.strip().split('\n'):
-            if line and '\t' in line:
-                parts = line.split('\t')
+        for line in stdout.strip().split("\n"):
+            if line and "\t" in line:
+                parts = line.split("\t")
                 if len(parts) >= 2:
-                    apps.append(FlatpakApp(
-                        app_id=parts[0].strip(),
-                        origin=parts[1].strip(),
-                        installation='system'
-                    ))
+                    apps.append(
+                        FlatpakApp(
+                            app_id=parts[0].strip(),
+                            origin=parts[1].strip(),
+                            installation="system",
+                        )
+                    )
     elif stderr:
-        print(f"Warning: Could not list system flatpaks: {stderr.strip()}", file=sys.stderr)
+        print(
+            f"Warning: Could not list system flatpaks: {stderr.strip()}",
+            file=sys.stderr,
+        )
 
     # Get user-level installations
     success, stdout, stderr = run_command(
         ["flatpak", "list", "--app", "--columns=application,origin", "--user"],
-        check=False
+        check=False,
     )
 
     if success:
-        for line in stdout.strip().split('\n'):
-            if line and '\t' in line:
-                parts = line.split('\t')
+        for line in stdout.strip().split("\n"):
+            if line and "\t" in line:
+                parts = line.split("\t")
                 if len(parts) >= 2:
-                    apps.append(FlatpakApp(
-                        app_id=parts[0].strip(),
-                        origin=parts[1].strip(),
-                        installation='user'
-                    ))
+                    apps.append(
+                        FlatpakApp(
+                            app_id=parts[0].strip(),
+                            origin=parts[1].strip(),
+                            installation="user",
+                        )
+                    )
     elif stderr:
-        print(f"Warning: Could not list user flatpaks: {stderr.strip()}", file=sys.stderr)
+        print(
+            f"Warning: Could not list user flatpaks: {stderr.strip()}", file=sys.stderr
+        )
 
     return apps
 
 
-def get_flathub_apps() -> Set[str]:
+def get_flathub_apps() -> set[str]:
     """Get set of all application IDs available on flathub."""
     success, stdout, stderr = run_command(
         ["flatpak", "remote-ls", "flathub", "--app", "--columns=application"],
-        check=False
+        check=False,
     )
 
     if not success:
@@ -108,7 +112,7 @@ def get_flathub_apps() -> Set[str]:
         return set()
 
     apps = set()
-    for line in stdout.strip().split('\n'):
+    for line in stdout.strip().split("\n"):
         if line:
             apps.add(line.strip())
 
@@ -118,8 +122,7 @@ def get_flathub_apps() -> Set[str]:
 def check_flathub_remote_exists() -> bool:
     """Check if flathub remote is configured."""
     success, stdout, _ = run_command(
-        ["flatpak", "remotes", "--columns=name"],
-        check=False
+        ["flatpak", "remotes", "--columns=name"], check=False
     )
 
     if not success:
@@ -140,9 +143,8 @@ def migrate_app(app: FlatpakApp) -> tuple[bool, str]:
     """
     # Uninstall from current remote
     print(f"  Uninstalling {app.app_id} from {app.origin}...")
-    success, stdout, stderr = run_command(
-        ["flatpak", "uninstall", app.app_id, f"--{app.installation}", "-y"],
-        check=False
+    success, _stdout, stderr = run_command(
+        ["flatpak", "uninstall", app.app_id, f"--{app.installation}", "-y"], check=False
     )
 
     if not success:
@@ -150,9 +152,9 @@ def migrate_app(app: FlatpakApp) -> tuple[bool, str]:
 
     # Install from flathub
     print(f"  Installing {app.app_id} from flathub...")
-    success, stdout, stderr = run_command(
+    success, _stdout, stderr = run_command(
         ["flatpak", "install", "flathub", app.app_id, f"--{app.installation}", "-y"],
-        check=False
+        check=False,
     )
 
     if not success:
@@ -161,7 +163,7 @@ def migrate_app(app: FlatpakApp) -> tuple[bool, str]:
     return True, ""
 
 
-def perform_migrations(migrations: List[FlatpakApp]) -> tuple[int, int]:
+def perform_migrations(migrations: list[FlatpakApp]) -> tuple[int, int]:
     """
     Perform the actual migrations.
 
@@ -202,10 +204,10 @@ def main():
     parser = argparse.ArgumentParser(
         description="Migrate installed flatpaks to flathub where possible"
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--apply",
         action="store_true",
-        help="Actually perform the migrations (default is dry-run mode)"
+        help="Actually perform the migrations (default is dry-run mode)",
     )
     args = parser.parse_args()
 
@@ -215,7 +217,7 @@ def main():
     print()
 
     # Check if flatpak is installed
-    success, _, stderr = run_command(["flatpak", "--version"], check=False)
+    success, _, _stderr = run_command(["flatpak", "--version"], check=False)
     if not success:
         print("Error: flatpak is not installed or not in PATH", file=sys.stderr)
         sys.exit(1)
@@ -223,7 +225,11 @@ def main():
     # Check if flathub remote exists
     if not check_flathub_remote_exists():
         print("Error: flathub remote is not configured", file=sys.stderr)
-        print("Add it with: flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo", file=sys.stderr)
+        print(
+            "Add it with: flatpak remote-add --if-not-exists flathub "
+            + "https://flathub.org/repo/flathub.flatpakrepo",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     print("Getting installed flatpaks...")
@@ -304,9 +310,11 @@ def main():
             for app in migrations:
                 print(f"  {app.app_id}")
                 print(f"    Current: {app.origin} ({app.installation})")
-                print(f"    Actions:")
+                print("    Actions:")
                 print(f"      1. flatpak uninstall {app.app_id} --{app.installation}")
-                print(f"      2. flatpak install flathub {app.app_id} --{app.installation}")
+                print(
+                    f"      2. flatpak install flathub {app.app_id} --{app.installation}"
+                )
                 print()
 
             print(f"Total: {len(migrations)} app(s) would be migrated")
